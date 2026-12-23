@@ -222,6 +222,27 @@ input, select
   background: #fd02d8;
   font-weight: bold;
 }
+.page-header
+{
+  position: relative;
+}
+.back-btn
+{
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 26px;
+  text-decoration: none;
+  color: #fd02d8;
+  font-weight: bold;
+  padding: 0 10px;
+}
+@media (max-width: 420px)
+{
+  .form-section { width: 85vw; }
+  .balance { font-size: 18px; }
+}
 @keyframes fadeIn 
 {
   from { opacity: 0; transform: scale(0.9); }
