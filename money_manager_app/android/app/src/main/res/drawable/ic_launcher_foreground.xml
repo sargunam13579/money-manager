@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Gold coin peeking from top of wallet -->
+    <path
+        android:fillColor="#FFFBBF24"
+        android:pathData="M54,28 A10,10 0 1,0 54,48 A10,10 0 1,0 54,28 Z" />
+    <path
+        android:fillColor="#FFD97706"
+        android:pathData="M54,32 A6,6 0 1,0 54,44 A6,6 0 1,0 54,32 Z" />
+
+    <!-- Wallet body (centered inside 66dp safe zone: x 27..81, y 39..74) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,39 L74,39 C77.87,39 81,42.13 81,46 L81,67 C81,70.87 77.87,74 74,74 L34,74 C30.13,74 27,70.87 27,67 L27,46 C27,42.13 30.13,39 34,39 Z" />
+
+    <!-- Subtle inner flap accent -->
+    <path
+        android:fillColor="#FFF3E8FF"
+        android:pathData="M34,39 L74,39 C77.87,39 81,42.13 81,46 L81,48 L27,48 L27,46 C27,42.13 30.13,39 34,39 Z" />
+
+    <!-- Wallet clasp tab -->
+    <path
+        android:fillColor="#FF6C2BD9"
+        android:pathData="M65,51 L81,51 L81,63 L65,63 C61.69,63 59,60.31 59,57 C59,53.69 61.69,51 65,51 Z" />
+
+    <!-- Clasp button dot -->
+    <path
+        android:fillColor="#FFFBBF24"
+        android:pathData="M65.5,54.2 A2.8,2.8 0 1,0 65.5,59.8 A2.8,2.8 0 1,0 65.5,54.2 Z" />
+
+    <!-- Subtle coin/rupee bar marks on left side of wallet -->
+    <path
+        android:fillColor="#FFE9D5FF"
+        android:pathData="M35,54 L51,54 C52.1,54 53,54.9 53,56 C53,57.1 52.1,58 51,58 L35,58 C33.9,58 33,57.1 33,56 C33,54.9 33.9,54 35,54 Z" />
+    <path
+        android:fillColor="#FFE9D5FF"
+        android:pathData="M35,61 L46,61 C47.1,61 48,61.9 48,63 C48,64.1 47.1,65 46,65 L35,65 C33.9,65 33,64.1 33,63 C33,61.9 33.9,61 35,61 Z" />
+</vector>
