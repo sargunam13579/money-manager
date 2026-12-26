@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../common.dart';
 import '../models.dart';
-import '../screens/forms.dart';
 import '../store.dart';
 
 /// Opens a bottom sheet letting the user pick any MainTransaction or nested
@@ -84,35 +83,41 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
       });
 
   Future<void> _createAtCurrentLevel(MainTransaction? mainTx) async {
+    final title = await showDialog<String>(
+      context: context,
+      builder: (_) => _QuickCreateTitleDialog(isTransaction: mainTx == null),
+    );
+    if (title == null || !mounted) return;
+
     if (mainTx == null) {
-      final result = await Navigator.push<MainTransaction>(
+      await runSafely(
         context,
-        MaterialPageRoute(
-          builder: (_) => MainTransactionForm(store: widget.store),
+        () => widget.store.addMain(
+          MainTransaction(
+            id: newId(),
+            title: title,
+            amount: 0,
+            dateTime: DateTime.now(),
+          ),
         ),
       );
-      if (result != null && mounted) {
-        await runSafely(context, () => widget.store.addMain(result));
-      }
       return;
     }
 
-    final result = await Navigator.push<SubTransaction>(
+    await runSafely(
       context,
-      MaterialPageRoute(
-        builder: (_) => SubTransactionForm(store: widget.store),
+      () => widget.store.addSub(
+        mainTx.id,
+        SubTransaction(
+          id: newId(),
+          title: title,
+          amount: 0,
+          dateTime: DateTime.now(),
+          type: EntryType.debit,
+        ),
+        parentId: _path.isEmpty ? null : _path.last,
       ),
     );
-    if (result != null && mounted) {
-      await runSafely(
-        context,
-        () => widget.store.addSub(
-          mainTx.id,
-          result,
-          parentId: _path.isEmpty ? null : _path.last,
-        ),
-      );
-    }
   }
 
   @override
@@ -168,7 +173,6 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
             final isExcluded =
                 widget.exclude != null && widget.exclude!.sameAs(loc);
             return ListTile(
-              enabled: !isExcluded,
               leading: CategoryBadge(category: tx.category, size: 40),
               title: Text(
                 tx.title,
@@ -183,15 +187,14 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (isExcluded) _CurrentPill(color: scheme.outline),
-                  IconButton(
-                    tooltip: 'Open ${tx.title}',
-                    icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: () => _drillMain(tx.id),
-                  ),
+                  if (isExcluded) ...[
+                    _CurrentPill(color: scheme.outline),
+                    const SizedBox(width: 4),
+                  ],
+                  const Icon(Icons.chevron_right_rounded),
                 ],
               ),
-              onTap: isExcluded ? null : () => Navigator.pop(context, loc),
+              onTap: () => _drillMain(tx.id),
             );
           },
         );
@@ -226,7 +229,6 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
             final isExcluded =
                 widget.exclude != null && widget.exclude!.sameAs(loc);
             return ListTile(
-              enabled: !isExcluded,
               leading: CategoryBadge(category: e.category, size: 40),
               title: Text(
                 e.title,
@@ -241,20 +243,30 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (isExcluded) _CurrentPill(color: scheme.outline),
-                  IconButton(
-                    tooltip: 'Open ${e.title}',
-                    icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: () => _drillEntry(e.id),
-                  ),
+                  if (isExcluded) ...[
+                    _CurrentPill(color: scheme.outline),
+                    const SizedBox(width: 4),
+                  ],
+                  const Icon(Icons.chevron_right_rounded),
                 ],
               ),
-              onTap: isExcluded ? null : () => Navigator.pop(context, loc),
+              onTap: () => _drillEntry(e.id),
             );
           },
         );
       }
     }
+
+    final currentLocation = mainTx == null
+        ? null
+        : TreeNodeLocation(
+            mainId: mainTx.id,
+            parentPath: _path,
+            label: [mainTx.title, ...chain.map((e) => e.title)].join(' › '),
+          );
+    final currentExcluded = currentLocation != null &&
+        widget.exclude != null &&
+        widget.exclude!.sameAs(currentLocation);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -273,11 +285,31 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
                   Expanded(
                     child: Text(
                       widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                   ),
+                  if (currentLocation != null) ...[
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      onPressed: currentExcluded
+                          ? null
+                          : () => Navigator.pop(context, currentLocation),
+                      icon: const Icon(Icons.check_rounded, size: 17),
+                      label: const Text('Select'),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   FilledButton.tonalIcon(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 34),
@@ -290,7 +322,7 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
                     onPressed: () => _createAtCurrentLevel(mainTx),
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(
-                      mainTx == null ? 'New Transaction' : 'New Entry',
+                      mainTx == null ? 'Add New Transaction' : 'Add New Entry',
                     ),
                   ),
                 ],
@@ -392,6 +424,72 @@ class _CurrentPill extends StatelessWidget {
         'Current',
         style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
       ),
+    );
+  }
+}
+
+class _QuickCreateTitleDialog extends StatefulWidget {
+  const _QuickCreateTitleDialog({required this.isTransaction});
+
+  final bool isTransaction;
+
+  @override
+  State<_QuickCreateTitleDialog> createState() =>
+      _QuickCreateTitleDialogState();
+}
+
+class _QuickCreateTitleDialogState extends State<_QuickCreateTitleDialog> {
+  final _ctrl = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState!.validate()) {
+      Navigator.pop(context, _ctrl.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.isTransaction ? 'Add New Transaction' : 'Add New Entry',
+      ),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText:
+                widget.isTransaction ? 'Transaction Title' : 'Entry Title',
+            hintText: widget.isTransaction
+                ? 'e.g. Home Construction, Wallet'
+                : 'e.g. Cement, Petrol',
+            prefixIcon: const Icon(Icons.title),
+          ),
+          validator: (v) =>
+              (v == null || v.trim().isEmpty) ? 'Please enter a title' : null,
+          onFieldSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+          onPressed: _submit,
+          child: const Text('Create'),
+        ),
+      ],
     );
   }
 }

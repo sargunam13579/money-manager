@@ -226,9 +226,10 @@ void main() {
 
     // Choose inline "Send" mode
     await tapVisible(find.text('Send'));
-    // Pick destination from Tree Node Picker
+    // Pick destination from Tree Node Picker (tap row to drill inside, then Select)
     await tapVisible(find.text('Select transaction or nested entry'));
     await tapVisible(find.text('Home Construction'));
+    await tapVisible(find.text('Select'));
 
     // Enter amount and submit
     await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '5000');
@@ -256,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('picker top-right New Transaction / New Entry creates and lists target immediately', (tester) async {
+  testWidgets('picker Add New Transaction / Add New Entry quick-creates and Select picks target', (tester) async {
     final store = TransactionStore(inMemory: true);
     await store.load();
     await store.addMain(
@@ -275,36 +276,43 @@ void main() {
     await tester.tap(find.byTooltip('Transfer'));
     await tester.pumpAndSettle();
 
-    // Open "From (Debit)" picker and verify "New Transaction" button at top-right
+    // Open "From (Debit)" picker and verify "Add New Transaction" button at top-right
     await tester.tap(find.text('Select source transaction or entry'));
     await tester.pumpAndSettle();
-    expect(find.text('New Transaction'), findsOneWidget);
+    expect(find.text('Add New Transaction'), findsOneWidget);
 
-    // Create "Emergency" transaction right from the picker
-    await tester.tap(find.text('New Transaction'));
+    // Quick-create "Emergency" transaction right from the picker (Title only)
+    await tester.tap(find.text('Add New Transaction'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Title'), 'Emergency');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '2000');
-    await tester.tap(find.text('Save'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Transaction Title'),
+      'Emergency',
+    );
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
 
-    // Newly created transaction appears live in picker; drill inside to verify "New Entry"
+    // Newly created transaction appears live in picker; tap row to drill inside
     expect(find.text('Emergency'), findsOneWidget);
-    await tester.tap(find.byTooltip('Open Emergency'));
+    await tester.tap(find.text('Emergency'));
     await tester.pumpAndSettle();
-    expect(find.text('New Entry'), findsOneWidget);
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Add New Entry'), findsOneWidget);
 
-    // Create a nested entry inside Emergency
-    await tester.tap(find.text('New Entry'));
+    // Quick-create a nested entry inside Emergency
+    await tester.tap(find.text('Add New Entry'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Title'), 'Medical');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '500');
-    await tester.tap(find.text('Save'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Entry Title'),
+      'Medical',
+    );
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
 
-    // Pick the newly created nested entry
+    // Tap newly created nested entry to open it, then tap Select
     expect(find.text('Medical'), findsOneWidget);
     await tester.tap(find.text('Medical'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(find.text('Emergency › Medical'), findsOneWidget);
   });
