@@ -50,6 +50,9 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
   /// Entry ids drilled into below [_mainId].
   List<String> _path = const [];
 
+  /// Row currently highlighted by tapping (before pressing Select).
+  TreeNodeLocation? _selectedNode;
+
   @override
   void dispose() {
     _searchCtrl.dispose();
@@ -59,6 +62,7 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
   void _drillRoot() => setState(() {
         _mainId = null;
         _path = const [];
+        _selectedNode = null;
         _searchCtrl.clear();
         _query = '';
       });
@@ -66,58 +70,55 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
   void _drillMain(String mainId) => setState(() {
         _mainId = mainId;
         _path = const [];
+        _selectedNode = null;
         _searchCtrl.clear();
         _query = '';
       });
 
   void _drillTo(int pathLen) => setState(() {
         _path = _path.sublist(0, pathLen);
+        _selectedNode = null;
         _searchCtrl.clear();
         _query = '';
       });
 
   void _drillEntry(String entryId) => setState(() {
         _path = [..._path, entryId];
+        _selectedNode = null;
         _searchCtrl.clear();
         _query = '';
       });
 
-  Future<void> _createAtCurrentLevel(MainTransaction? mainTx) async {
-    final title = await showDialog<String>(
-      context: context,
-      builder: (_) => _QuickCreateTitleDialog(isTransaction: mainTx == null),
-    );
-    if (title == null || !mounted) return;
-
+  void _createAtCurrentLevel(
+    MainTransaction? mainTx,
+    List<SubTransaction> chain,
+  ) {
     if (mainTx == null) {
-      await runSafely(
+      Navigator.pop(
         context,
-        () => widget.store.addMain(
-          MainTransaction(
-            id: newId(),
-            title: title,
-            amount: 0,
-            dateTime: DateTime.now(),
-          ),
-        ),
+        const TreeNodeLocation(mainId: '', label: '', isNewNode: true),
       );
       return;
     }
-
-    await runSafely(
+    Navigator.pop(
       context,
-      () => widget.store.addSub(
-        mainTx.id,
-        SubTransaction(
-          id: newId(),
-          title: title,
-          amount: 0,
-          dateTime: DateTime.now(),
-          type: EntryType.debit,
-        ),
-        parentId: _path.isEmpty ? null : _path.last,
+      TreeNodeLocation(
+        mainId: mainTx.id,
+        parentPath: _path,
+        label: [mainTx.title, ...chain.map((e) => e.title)].join(' › '),
+        isNewNode: true,
       ),
     );
+  }
+
+  void _toggleRowSelection(TreeNodeLocation loc) {
+    setState(() {
+      if (_selectedNode != null && _selectedNode!.sameAs(loc)) {
+        _selectedNode = null;
+      } else {
+        _selectedNode = loc;
+      }
+    });
   }
 
   @override
@@ -172,29 +173,48 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
             final loc = TreeNodeLocation(mainId: tx.id, label: tx.title);
             final isExcluded =
                 widget.exclude != null && widget.exclude!.sameAs(loc);
-            return ListTile(
-              leading: CategoryBadge(category: tx.category, size: 40),
-              title: Text(
-                tx.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+            final isSelected =
+                _selectedNode != null && _selectedNode!.sameAs(loc);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              child: Material(
+                color: isSelected
+                    ? scheme.primary.withValues(alpha: 0.09)
+                    : Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: isSelected ? scheme.primary : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: CategoryBadge(category: tx.category, size: 40),
+                  title: Text(
+                    tx.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${money(tx.balance)} • ${tx.descendantCount} entries',
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isExcluded) _CurrentPill(color: scheme.outline),
+                      IconButton(
+                        tooltip: 'Open ${tx.title}',
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: () => _drillMain(tx.id),
+                      ),
+                    ],
+                  ),
+                  onTap: isExcluded ? null : () => _toggleRowSelection(loc),
+                ),
               ),
-              subtitle: Text(
-                '${money(tx.balance)} • ${tx.descendantCount} entries',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isExcluded) ...[
-                    _CurrentPill(color: scheme.outline),
-                    const SizedBox(width: 4),
-                  ],
-                  const Icon(Icons.chevron_right_rounded),
-                ],
-              ),
-              onTap: () => _drillMain(tx.id),
             );
           },
         );
@@ -228,29 +248,48 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
             );
             final isExcluded =
                 widget.exclude != null && widget.exclude!.sameAs(loc);
-            return ListTile(
-              leading: CategoryBadge(category: e.category, size: 40),
-              title: Text(
-                e.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+            final isSelected =
+                _selectedNode != null && _selectedNode!.sameAs(loc);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              child: Material(
+                color: isSelected
+                    ? scheme.primary.withValues(alpha: 0.09)
+                    : Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: isSelected ? scheme.primary : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: CategoryBadge(category: e.category, size: 40),
+                  title: Text(
+                    e.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${money(e.effectiveAmount)}${e.hasChildren ? ' • ${e.descendantCount} inside' : ''}',
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isExcluded) _CurrentPill(color: scheme.outline),
+                      IconButton(
+                        tooltip: 'Open ${e.title}',
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: () => _drillEntry(e.id),
+                      ),
+                    ],
+                  ),
+                  onTap: isExcluded ? null : () => _toggleRowSelection(loc),
+                ),
               ),
-              subtitle: Text(
-                '${money(e.effectiveAmount)}${e.hasChildren ? ' • ${e.descendantCount} inside' : ''}',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isExcluded) ...[
-                    _CurrentPill(color: scheme.outline),
-                    const SizedBox(width: 4),
-                  ],
-                  const Icon(Icons.chevron_right_rounded),
-                ],
-              ),
-              onTap: () => _drillEntry(e.id),
             );
           },
         );
@@ -267,6 +306,8 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
     final currentExcluded = currentLocation != null &&
         widget.exclude != null &&
         widget.exclude!.sameAs(currentLocation);
+    final effectiveSelection =
+        _selectedNode ?? (currentExcluded ? null : currentLocation);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -292,7 +333,7 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
                           ),
                     ),
                   ),
-                  if (currentLocation != null) ...[
+                  if (effectiveSelection != null) ...[
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 34),
@@ -302,9 +343,8 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      onPressed: currentExcluded
-                          ? null
-                          : () => Navigator.pop(context, currentLocation),
+                      onPressed: () =>
+                          Navigator.pop(context, effectiveSelection),
                       icon: const Icon(Icons.check_rounded, size: 17),
                       label: const Text('Select'),
                     ),
@@ -319,7 +359,7 @@ class _TreeNodePickerSheetState extends State<_TreeNodePickerSheet> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    onPressed: () => _createAtCurrentLevel(mainTx),
+                    onPressed: () => _createAtCurrentLevel(mainTx, chain),
                     icon: const Icon(Icons.add, size: 17),
                     label: Text(
                       mainTx == null ? 'Add New Transaction' : 'Add New Entry',
@@ -424,72 +464,6 @@ class _CurrentPill extends StatelessWidget {
         'Current',
         style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
       ),
-    );
-  }
-}
-
-class _QuickCreateTitleDialog extends StatefulWidget {
-  const _QuickCreateTitleDialog({required this.isTransaction});
-
-  final bool isTransaction;
-
-  @override
-  State<_QuickCreateTitleDialog> createState() =>
-      _QuickCreateTitleDialogState();
-}
-
-class _QuickCreateTitleDialogState extends State<_QuickCreateTitleDialog> {
-  final _ctrl = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pop(context, _ctrl.text.trim());
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        widget.isTransaction ? 'Add New Transaction' : 'Add New Entry',
-      ),
-      content: Form(
-        key: _formKey,
-        child: TextFormField(
-          controller: _ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText:
-                widget.isTransaction ? 'Transaction Title' : 'Entry Title',
-            hintText: widget.isTransaction
-                ? 'e.g. Home Construction, Wallet'
-                : 'e.g. Cement, Petrol',
-            prefixIcon: const Icon(Icons.title),
-          ),
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Please enter a title' : null,
-          onFieldSubmitted: (_) => _submit(),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-          onPressed: _submit,
-          child: const Text('Create'),
-        ),
-      ],
     );
   }
 }

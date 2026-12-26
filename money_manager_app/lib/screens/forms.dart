@@ -317,6 +317,46 @@ class _PaymentModeChip extends StatelessWidget {
   }
 }
 
+Future<TreeNodeLocation> _resolveTargetNode(
+  TransactionStore store,
+  TreeNodeLocation loc, {
+  required String title,
+  required DateTime dateTime,
+  required String categoryId,
+}) async {
+  if (!loc.isNewNode) return loc;
+  final id = newId();
+  if (loc.mainId.isEmpty) {
+    await store.addMain(
+      MainTransaction(
+        id: id,
+        title: title,
+        amount: 0,
+        dateTime: dateTime,
+        categoryId: categoryId,
+      ),
+    );
+    return TreeNodeLocation(mainId: id, label: title);
+  }
+  await store.addSub(
+    loc.mainId,
+    SubTransaction(
+      id: id,
+      title: title,
+      amount: 0,
+      dateTime: dateTime,
+      type: EntryType.debit,
+      categoryId: categoryId,
+    ),
+    parentId: loc.parentId,
+  );
+  return TreeNodeLocation(
+    mainId: loc.mainId,
+    parentPath: [...loc.parentPath, id],
+    label: '${loc.label} › $title',
+  );
+}
+
 class _NodeSelectorTile extends StatelessWidget {
   const _NodeSelectorTile({
     required this.label,
@@ -325,6 +365,7 @@ class _NodeSelectorTile extends StatelessWidget {
     required this.icon,
     required this.accentColor,
     required this.onTap,
+    this.liveTitle = '',
     this.errorText,
   });
 
@@ -334,11 +375,13 @@ class _NodeSelectorTile extends StatelessWidget {
   final IconData icon;
   final Color accentColor;
   final VoidCallback onTap;
+  final String liveTitle;
   final String? errorText;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = value?.displayLabel(liveTitle) ?? placeholder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -353,11 +396,13 @@ class _NodeSelectorTile extends StatelessWidget {
               suffixIcon: const Icon(Icons.chevron_right_rounded),
             ),
             child: Text(
-              value?.label ?? placeholder,
+              text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: value == null ? scheme.onSurfaceVariant : scheme.onSurface,
+                color: value == null
+                    ? scheme.onSurfaceVariant
+                    : (value!.isNewNode ? accentColor : scheme.onSurface),
                 fontWeight: value == null ? FontWeight.normal : FontWeight.w600,
               ),
             ),
@@ -860,7 +905,13 @@ class _SubTransactionFormState extends State<SubTransactionForm> {
 
       if (_mode.isTransferMode && _canInlineTransfer) {
         final cur = widget.currentLocation!;
-        final target = _targetLocation!;
+        final target = await _resolveTargetNode(
+          widget.store,
+          _targetLocation!,
+          title: _title.text.trim(),
+          dateTime: _dateTime,
+          categoryId: _categoryId,
+        );
         final from = _mode == _EntryFormMode.send ? cur : target;
         final to = _mode == _EntryFormMode.send ? target : cur;
         await widget.store.addTransfer(
@@ -1015,16 +1066,21 @@ class _SubTransactionFormState extends State<SubTransactionForm> {
               ),
             if (_mode.isTransferMode && _canInlineTransfer) ...[
               const SizedBox(height: 16),
-              _NodeSelectorTile(
-                label: _mode == _EntryFormMode.send ? 'Send To' : 'Receive From',
-                placeholder: 'Select transaction or nested entry',
-                value: _targetLocation,
-                icon: _mode == _EntryFormMode.send
-                    ? Icons.call_made_rounded
-                    : Icons.call_received_rounded,
-                accentColor: _mode.color,
-                errorText: _targetError,
-                onTap: _pickTarget,
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _title,
+                builder: (_, val, _) => _NodeSelectorTile(
+                  label:
+                      _mode == _EntryFormMode.send ? 'Send To' : 'Receive From',
+                  placeholder: 'Select transaction or nested entry',
+                  value: _targetLocation,
+                  liveTitle: val.text,
+                  icon: _mode == _EntryFormMode.send
+                      ? Icons.call_made_rounded
+                      : Icons.call_received_rounded,
+                  accentColor: _mode.color,
+                  errorText: _targetError,
+                  onTap: _pickTarget,
+                ),
               ),
             ],
             const SizedBox(height: 18),
@@ -1033,15 +1089,22 @@ class _SubTransactionFormState extends State<SubTransactionForm> {
               autofocus: isNew && !_mode.isTransferMode,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: _mode.isTransferMode ? 'Title (optional)' : 'Title',
-                hintText: _mode.isTransferMode
+                labelText: (_mode.isTransferMode &&
+                        !(_targetLocation?.isNewNode ?? false))
+                    ? 'Title (optional)'
+                    : 'Title',
+                hintText: (_mode.isTransferMode &&
+                        !(_targetLocation?.isNewNode ?? false))
                     ? (_mode == _EntryFormMode.send
                         ? 'Auto: To ${_targetLocation?.label ?? '...'}'
                         : 'Auto: From ${_targetLocation?.label ?? '...'}')
                     : null,
                 prefixIcon: const Icon(Icons.title),
               ),
-              validator: _mode.isTransferMode ? null : _validateTitle,
+              validator: (_mode.isTransferMode &&
+                      !(_targetLocation?.isNewNode ?? false))
+                  ? null
+                  : _validateTitle,
             ),
             const SizedBox(height: 16),
             if (_autoAmount)
@@ -1255,11 +1318,26 @@ class _TransferFormState extends State<TransferForm> {
         savedImagePath = await widget.store.saveImage(_imagePath!);
       }
       final amt = double.parse(_amount.text);
+      final titleText = _title.text.trim();
+      final resolvedFrom = await _resolveTargetNode(
+        widget.store,
+        _from!,
+        title: titleText,
+        dateTime: _dateTime,
+        categoryId: _categoryId,
+      );
+      final resolvedTo = await _resolveTargetNode(
+        widget.store,
+        _to!,
+        title: titleText,
+        dateTime: _dateTime,
+        categoryId: _categoryId,
+      );
       await widget.store.addTransfer(
-        from: _from!,
-        to: _to!,
+        from: resolvedFrom,
+        to: resolvedTo,
         amount: amt,
-        title: _title.text.trim(),
+        title: titleText,
         note: _note.text.trim(),
         dateTime: _dateTime,
         categoryId: _categoryId,
@@ -1268,7 +1346,9 @@ class _TransferFormState extends State<TransferForm> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Transferred ${money(amt)}: ${_from!.label} → ${_to!.label}'),
+            content: Text(
+              'Transferred ${money(amt)}: ${resolvedFrom.label} → ${resolvedTo.label}',
+            ),
             backgroundColor: creditGreen,
           ),
         );
@@ -1293,14 +1373,18 @@ class _TransferFormState extends State<TransferForm> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            _NodeSelectorTile(
-              label: 'From (Debit)',
-              placeholder: 'Select source transaction or entry',
-              value: _from,
-              icon: Icons.call_made_rounded,
-              accentColor: debitRed,
-              errorText: _fromError,
-              onTap: _pickFrom,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _title,
+              builder: (_, val, _) => _NodeSelectorTile(
+                label: 'From (Debit)',
+                placeholder: 'Select source transaction or entry',
+                value: _from,
+                liveTitle: val.text,
+                icon: Icons.call_made_rounded,
+                accentColor: debitRed,
+                errorText: _fromError,
+                onTap: _pickFrom,
+              ),
             ),
             const SizedBox(height: 6),
             Center(
@@ -1311,14 +1395,18 @@ class _TransferFormState extends State<TransferForm> {
               ),
             ),
             const SizedBox(height: 6),
-            _NodeSelectorTile(
-              label: 'To (Credit)',
-              placeholder: 'Select destination transaction or entry',
-              value: _to,
-              icon: Icons.call_received_rounded,
-              accentColor: creditGreen,
-              errorText: _toError,
-              onTap: _pickTo,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _title,
+              builder: (_, val, _) => _NodeSelectorTile(
+                label: 'To (Credit)',
+                placeholder: 'Select destination transaction or entry',
+                value: _to,
+                liveTitle: val.text,
+                icon: Icons.call_received_rounded,
+                accentColor: creditGreen,
+                errorText: _toError,
+                onTap: _pickTo,
+              ),
             ),
             const SizedBox(height: 18),
             TextFormField(

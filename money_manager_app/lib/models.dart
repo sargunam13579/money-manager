@@ -167,6 +167,7 @@ class TreeNodeLocation {
     required this.mainId,
     this.parentPath = const [],
     required this.label,
+    this.isNewNode = false,
   });
 
   final String mainId;
@@ -178,10 +179,28 @@ class TreeNodeLocation {
   /// Human-readable breadcrumb path (e.g. `Home Construction › Manal`).
   final String label;
 
+  /// When true, represents a pending new transaction (`mainId` empty) or new
+  /// nested entry inside `mainId`/`parentPath` to be created using the form's Title.
+  final bool isNewNode;
+
   /// The id of the entry to attach children to, or null for a main transaction.
   String? get parentId => parentPath.isEmpty ? null : parentPath.last;
 
+  String displayLabel(String liveTitle) {
+    if (!isNewNode) return label;
+    final t = liveTitle.trim();
+    if (mainId.isEmpty) {
+      return t.isEmpty
+          ? 'New Transaction (type Title below)'
+          : '$t (New Transaction)';
+    }
+    return t.isEmpty
+        ? '$label › New Entry (type Title below)'
+        : '$label › $t (New Entry)';
+  }
+
   bool sameAs(TreeNodeLocation other) {
+    if (isNewNode || other.isNewNode) return false;
     if (mainId != other.mainId ||
         parentPath.length != other.parentPath.length) {
       return false;

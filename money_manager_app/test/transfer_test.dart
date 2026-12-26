@@ -257,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('picker Add New Transaction / Add New Entry quick-creates and Select picks target', (tester) async {
+  testWidgets('picker row border-select, arrow-drill, and live-title Add New Entry flow', (tester) async {
     final store = TransactionStore(inMemory: true);
     await store.load();
     await store.addMain(
@@ -276,44 +276,45 @@ void main() {
     await tester.tap(find.byTooltip('Transfer'));
     await tester.pumpAndSettle();
 
-    // Open "From (Debit)" picker and verify "Add New Transaction" button at top-right
+    // Open "From (Debit)" picker -> tap Salary row (border highlight) -> tap Select
     await tester.tap(find.text('Select source transaction or entry'));
     await tester.pumpAndSettle();
     expect(find.text('Add New Transaction'), findsOneWidget);
-
-    // Quick-create "Emergency" transaction right from the picker (Title only)
-    await tester.tap(find.text('Add New Transaction'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Transaction Title'),
-      'Emergency',
-    );
-    await tester.tap(find.text('Create'));
-    await tester.pumpAndSettle();
-
-    // Newly created transaction appears live in picker; tap row to drill inside
-    expect(find.text('Emergency'), findsOneWidget);
-    await tester.tap(find.text('Emergency'));
+    expect(find.text('Select'), findsNothing);
+    await tester.tap(find.text('Salary'));
     await tester.pumpAndSettle();
     expect(find.text('Select'), findsOneWidget);
-    expect(find.text('Add New Entry'), findsOneWidget);
-
-    // Quick-create a nested entry inside Emergency
-    await tester.tap(find.text('Add New Entry'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Entry Title'),
-      'Medical',
-    );
-    await tester.tap(find.text('Create'));
-    await tester.pumpAndSettle();
-
-    // Tap newly created nested entry to open it, then tap Select
-    expect(find.text('Medical'), findsOneWidget);
-    await tester.tap(find.text('Medical'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-    expect(find.text('Emergency › Medical'), findsOneWidget);
+    expect(find.text('Salary'), findsOneWidget);
+
+    // Open "To (Credit)" picker -> tap arrow to drill inside Salary -> Add New Entry
+    await tester.tap(find.text('Select destination transaction or entry'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open Salary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add New Entry'), findsOneWidget);
+    await tester.tap(find.text('Add New Entry'));
+    await tester.pumpAndSettle();
+
+    // Back on Transfer page, To shows live placeholder and updates as Title is typed
+    expect(find.text('Salary › New Entry (type Title below)'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Title'),
+      'Medical',
+    );
+    await tester.pump();
+    expect(find.text('Salary › Medical (New Entry)'), findsOneWidget);
+
+    // Submit transfer -> creates Medical inside Salary and transfers 500
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Amount'),
+      '500',
+    );
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Transfer'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Transfer'));
+    await tester.pumpAndSettle();
+
+    expect(store.byId('salary')!.items.any((e) => e.title == 'Medical'), isTrue);
   });
 }
