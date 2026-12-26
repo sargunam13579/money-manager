@@ -158,9 +158,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Budget exceeded: Renovation (110%)'), findsOneWidget);
 
-    // 5. Switch to Analytics and set a monthly Food budget
-    await tapInScrollable(find.text('Analytics'));
-    expect(find.text('Monthly Budgets'), findsOneWidget);
+    // 5. Switch to Settings and set a monthly Food budget
+    await tapInScrollable(find.text('Settings'));
     await tapInScrollable(find.text('Set Limits'));
     expect(find.text('Monthly Category Budgets'), findsOneWidget);
     // General is index 0, Food is index 1 inside the sheet's TextFields

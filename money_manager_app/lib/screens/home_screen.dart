@@ -909,22 +909,25 @@ class _MainCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             gradient: LinearGradient(
-              colors: [
-                brandPrimary.withValues(alpha: isDark ? 0.16 : 0.08),
-                isDark ? const Color(0xFF162032) : Colors.white,
-              ],
+              colors: isDark
+                  ? [
+                      const Color(0xFFA78BFA).withValues(alpha: 0.14),
+                      const Color(0xFF1A162D),
+                    ]
+                  : const [Color(0xFFF3E8FF), Color(0xFFFAF5FF)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             border: Border.all(
-              color: brandPrimary.withValues(alpha: isDark ? 0.34 : 0.22),
+              color: const Color(0xFFA78BFA)
+                  .withValues(alpha: isDark ? 0.30 : 0.45),
               width: 1.2,
             ),
             boxShadow: isDark
                 ? null
                 : [
                     BoxShadow(
-                      color: brandPrimary.withValues(alpha: 0.08),
+                      color: const Color(0xFFA78BFA).withValues(alpha: 0.12),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),

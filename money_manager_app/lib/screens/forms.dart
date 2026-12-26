@@ -161,37 +161,95 @@ class _CategoryDropdown extends StatelessWidget {
               child: DropdownButtonFormField<String>(
                 key: ValueKey('cat_dd_${cats.length}_$safeValue'),
                 initialValue: safeValue,
+                isExpanded: true,
+                itemHeight: 52,
+                menuMaxHeight: 380,
+                borderRadius: BorderRadius.circular(16),
                 decoration: const InputDecoration(
                   labelText: 'Category',
                   prefixIcon: Icon(Icons.category_outlined),
                 ),
+                selectedItemBuilder: (context) => [
+                  for (final cat in cats)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: cat.color.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Icon(cat.icon, size: 14, color: cat.color),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              cat.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: cat.color,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
                 items: [
                   for (final cat in cats)
                     DropdownMenuItem(
                       value: cat.id,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: cat.color.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: cat.color.withValues(alpha: 0.3),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cat.color.withValues(
+                            alpha: cat.id == safeValue ? 0.16 : 0.07,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: cat.color.withValues(
+                              alpha: cat.id == safeValue ? 0.6 : 0.22,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: cat.color.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(cat.icon, size: 16, color: cat.color),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                cat.label,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                  color: cat.color,
+                                ),
                               ),
                             ),
-                            child: Icon(cat.icon, size: 15, color: cat.color),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            cat.label,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: cat.color,
-                            ),
-                          ),
-                        ],
+                            if (cat.id == safeValue)
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 17,
+                                color: cat.color,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                 ],

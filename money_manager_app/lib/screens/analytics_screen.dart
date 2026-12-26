@@ -40,21 +40,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   EntryType _donutType = EntryType.debit;
   bool _includeTransfers = false;
 
-  Future<void> _editCategoryBudgets() async {
-    final saved = await showModalBottomSheet<Map<String, double>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _CategoryBudgetsSheet(initial: widget.store.categoryBudgets),
-    );
-    if (saved != null && mounted) {
-      await runSafely(
-        context,
-        () => widget.store.setCategoryBudgets(saved),
-      );
-    }
-  }
-
   @override
   void dispose() {
     _closeDropdownSignal.dispose();
@@ -178,24 +163,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             0.0,
             (m, s) => s.debit > m ? s.debit : m,
           );
-          final catBudgets = widget.store.categoryBudgets;
-          final monthDebits = widget.store.monthlyCategoryDebits(
-            now,
-            includeTransfers: _includeTransfers,
-          );
-          final budgetedCategories = catBudgets.entries
-              .where((e) => e.value > 0)
-              .map((e) {
-                final spent = monthDebits[e.key] ?? 0;
-                return (
-                  cat: categoryById(e.key),
-                  spent: spent,
-                  limit: e.value,
-                  ratio: spent / e.value,
-                );
-              })
-              .toList()
-            ..sort((a, b) => b.ratio.compareTo(a.ratio));
 
           final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -312,85 +279,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 14),
-
-              // Monthly Category Budgets
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Monthly Budgets',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  '${monthYearText(now)} spend vs limit',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: _editCategoryBudgets,
-                            icon: const Icon(Icons.tune_rounded, size: 17),
-                            label: Text(
-                              budgetedCategories.isEmpty ? 'Set Limits' : 'Edit',
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (budgetedCategories.isEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'Set limits for Food, Travel, Shopping, etc. to track progress & alerts.',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ] else ...[
-                        const SizedBox(height: 12),
-                        for (var i = 0; i < budgetedCategories.length; i++) ...[
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CategoryBadge(
-                                category: budgetedCategories[i].cat,
-                                size: 36,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: BudgetProgressSection(
-                                  spent: budgetedCategories[i].spent,
-                                  limit: budgetedCategories[i].limit,
-                                  title: budgetedCategories[i].cat.label,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (i != budgetedCategories.length - 1)
-                            const Divider(height: 20),
-                        ],
-                      ],
-                    ],
-                  ),
-                ),
               ),
               const SizedBox(height: 14),
 
@@ -777,140 +665,6 @@ class _TopEntryRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _CategoryBudgetsSheet extends StatefulWidget {
-  const _CategoryBudgetsSheet({required this.initial});
-
-  final Map<String, double> initial;
-
-  @override
-  State<_CategoryBudgetsSheet> createState() => _CategoryBudgetsSheetState();
-}
-
-class _CategoryBudgetsSheetState extends State<_CategoryBudgetsSheet> {
-  late final Map<String, TextEditingController> _controllers = {
-    for (final c in allCategories)
-      c.id: TextEditingController(
-        text: widget.initial[c.id] != null
-            ? amountInput(widget.initial[c.id]!)
-            : '',
-      ),
-  };
-
-  @override
-  void dispose() {
-    for (final c in _controllers.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: mq.size.height * 0.85),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Monthly Category Budgets',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Leave blank to remove a category limit',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                shrinkWrap: true,
-                itemCount: allCategories.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (_, i) {
-                  final cat = allCategories[i];
-                  final ctrl = _controllers[cat.id]!;
-                  return Row(
-                    children: [
-                      CategoryBadge(category: cat, size: 38),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 88,
-                        child: Text(
-                          cat.label,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: ctrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            prefixText: '₹ ',
-                            hintText: 'No limit',
-                            suffixIcon: ctrl.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Clear ${cat.label}',
-                                    icon: const Icon(Icons.close, size: 16),
-                                    onPressed: () =>
-                                        setState(() => ctrl.clear()),
-                                  ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton(
-                  onPressed: () {
-                    final next = <String, double>{};
-                    for (final e in _controllers.entries) {
-                      final v = double.tryParse(e.value.text.trim());
-                      if (v != null && v > 0) {
-                        next[e.key] = v;
-                      }
-                    }
-                    Navigator.pop(context, next);
-                  },
-                  child: const Text('Save'),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
