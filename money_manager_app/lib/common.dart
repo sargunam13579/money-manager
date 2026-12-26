@@ -16,8 +16,6 @@ final _monthShort = DateFormat('MMM');
 final _monthYear = DateFormat('MMM yyyy');
 
 String money(double v) => _money.format(v);
-String maskedMoney(double v, {bool hide = false}) =>
-    hide ? '₹ •••••' : money(v);
 String dateTimeText(DateTime d) => _dateTime.format(d);
 String shortDateText(DateTime d) => _shortDate.format(d);
 String monthShortText(DateTime d) => _monthShort.format(d);
@@ -45,14 +43,12 @@ class BudgetProgressSection extends StatelessWidget {
     required this.limit,
     this.title = 'Budget',
     this.compact = false,
-    this.hideAmounts = false,
   });
 
   final double spent;
   final double limit;
   final String title;
   final bool compact;
-  final bool hideAmounts;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +76,7 @@ class BudgetProgressSection extends StatelessWidget {
             const SizedBox(width: 5),
             Expanded(
               child: Text(
-                '$title: ${maskedMoney(spent, hide: hideAmounts)} / ${maskedMoney(limit, hide: hideAmounts)}',
+                '$title: ${money(spent)} / ${money(limit)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -127,7 +123,7 @@ class BudgetProgressSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          hideAmounts ? '•••••' : budgetStatusText(spent, limit),
+          budgetStatusText(spent, limit),
           style: TextStyle(
             fontSize: compact ? 10.5 : 11.5,
             fontWeight: FontWeight.w600,

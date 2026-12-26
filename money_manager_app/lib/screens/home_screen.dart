@@ -658,7 +658,6 @@ class _HeroSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = store.items.length;
-    final hide = store.hideBalances;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -681,30 +680,16 @@ class _HeroSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                'Total Balance',
-                style: TextStyle(
-                  color: Color(0xE6FFFFFF),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+              const Expanded(
+                child: Text(
+                  'Total Balance',
+                  style: TextStyle(
+                    color: Color(0xE6FFFFFF),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-              const SizedBox(width: 4),
-              IconButton(
-                tooltip: hide ? 'Show balances' : 'Hide balances',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                icon: Icon(
-                  hide
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: const Color(0xE6FFFFFF),
-                  size: 19,
-                ),
-                onPressed: () => runSafely(context, store.toggleHideBalances),
-              ),
-              const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -726,7 +711,7 @@ class _HeroSummaryCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              maskedMoney(store.totalBalance, hide: hide),
+              money(store.totalBalance),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 32,
@@ -743,7 +728,7 @@ class _HeroSummaryCard extends StatelessWidget {
                   icon: Icons.arrow_downward_rounded,
                   iconColor: const Color(0xFF6EE7B7),
                   label: 'Credit',
-                  value: maskedMoney(store.totalCredit, hide: hide),
+                  value: money(store.totalCredit),
                 ),
               ),
               const SizedBox(width: 12),
@@ -752,7 +737,7 @@ class _HeroSummaryCard extends StatelessWidget {
                   icon: Icons.arrow_upward_rounded,
                   iconColor: const Color(0xFFFCA5A5),
                   label: 'Debit',
-                  value: maskedMoney(store.totalDebit, hide: hide),
+                  value: money(store.totalDebit),
                 ),
               ),
             ],
@@ -925,21 +910,21 @@ class _MainCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             gradient: LinearGradient(
               colors: [
-                cat.color.withValues(alpha: isDark ? 0.14 : 0.07),
+                brandPrimary.withValues(alpha: isDark ? 0.16 : 0.08),
                 isDark ? const Color(0xFF162032) : Colors.white,
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             border: Border.all(
-              color: cat.color.withValues(alpha: isDark ? 0.32 : 0.22),
+              color: brandPrimary.withValues(alpha: isDark ? 0.34 : 0.22),
               width: 1.2,
             ),
             boxShadow: isDark
                 ? null
                 : [
                     BoxShadow(
-                      color: cat.color.withValues(alpha: 0.08),
+                      color: brandPrimary.withValues(alpha: 0.08),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -1101,8 +1086,7 @@ class _MainCard extends StatelessWidget {
                                           const SizedBox(height: 5),
                                         ],
                                         _MiniChip(
-                                          label:
-                                              'Amt ${maskedMoney(tx.amount, hide: store.hideBalances)}',
+                                          label: 'Amt ${money(tx.amount)}',
                                           color: scheme.primary,
                                           bg: scheme.primary.withValues(
                                             alpha: isDark ? 0.20 : 0.12,
@@ -1132,10 +1116,7 @@ class _MainCard extends StatelessWidget {
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
                                         Text(
-                                          maskedMoney(
-                                            bal,
-                                            hide: store.hideBalances,
-                                          ),
+                                          money(bal),
                                           style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.bold,
@@ -1168,7 +1149,6 @@ class _MainCard extends StatelessWidget {
                         limit: tx.budgetLimit!,
                         title: 'Budget',
                         compact: true,
-                        hideAmounts: store.hideBalances,
                       ),
                     ] else if (totalInflow > 0 || tx.debit > 0) ...[
                       const SizedBox(height: 10),
@@ -1189,8 +1169,7 @@ class _MainCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _MiniChip(
-                            label:
-                                'Cr ${maskedMoney(tx.credit, hide: store.hideBalances)}',
+                            label: 'Cr ${money(tx.credit)}',
                             icon: Icons.arrow_downward_rounded,
                             color: creditGreen,
                             bg: creditGreen.withValues(alpha: 0.12),
@@ -1200,8 +1179,7 @@ class _MainCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _MiniChip(
-                            label:
-                                'Dr ${maskedMoney(tx.debit, hide: store.hideBalances)}',
+                            label: 'Dr ${money(tx.debit)}',
                             icon: Icons.arrow_upward_rounded,
                             color: debitRed,
                             bg: debitRed.withValues(alpha: 0.12),

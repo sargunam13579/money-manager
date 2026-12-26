@@ -174,42 +174,88 @@ class _FilterSheetState extends State<_FilterSheet> {
           children: [
             for (final opt in group.options)
               if (group.multiSelect)
-                FilterChip(
-                  avatar: opt.icon != null
-                      ? Icon(opt.icon, size: 16, color: opt.color ?? scheme.primary)
-                      : null,
-                  label: Text(opt.label),
-                  selected: selected.contains(opt.id),
-                  selectedColor:
-                      (opt.color ?? scheme.primary).withValues(alpha: 0.18),
-                  side: BorderSide(
-                    color: selected.contains(opt.id)
-                        ? (opt.color ?? scheme.primary)
-                        : scheme.outlineVariant,
-                  ),
-                  onSelected: (isSelected) {
-                    setState(() {
-                      final next = {...selected};
-                      if (isSelected) {
-                        next.add(opt.id);
-                      } else {
-                        next.remove(opt.id);
-                      }
-                      _draft[group.key] = next;
-                    });
+                Builder(
+                  builder: (context) {
+                    final accent = opt.color ?? scheme.primary;
+                    final isSel = selected.contains(opt.id);
+                    return FilterChip(
+                      showCheckmark: false,
+                      avatar: opt.icon != null
+                          ? Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(
+                                  alpha: isSel ? 0.22 : 0.13,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Icon(opt.icon, size: 14, color: accent),
+                            )
+                          : null,
+                      label: Text(
+                        opt.label,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: isSel ? accent : scheme.onSurface,
+                        ),
+                      ),
+                      selected: isSel,
+                      selectedColor: accent.withValues(alpha: 0.16),
+                      backgroundColor: opt.color != null
+                          ? accent.withValues(alpha: 0.05)
+                          : null,
+                      side: BorderSide(
+                        color: isSel
+                            ? accent
+                            : (opt.color != null
+                                ? accent.withValues(alpha: 0.28)
+                                : scheme.outlineVariant),
+                        width: isSel ? 1.5 : 1,
+                      ),
+                      onSelected: (isSelected) {
+                        setState(() {
+                          final next = {...selected};
+                          if (isSelected) {
+                            next.add(opt.id);
+                          } else {
+                            next.remove(opt.id);
+                          }
+                          _draft[group.key] = next;
+                        });
+                      },
+                    );
                   },
                 )
               else
-                ChoiceChip(
-                  avatar: opt.icon != null
-                      ? Icon(opt.icon, size: 16, color: opt.color ?? scheme.primary)
-                      : null,
-                  label: Text(opt.label),
-                  selected: selected.contains(opt.id),
-                  onSelected: (_) {
-                    setState(() {
-                      _draft[group.key] = {opt.id};
-                    });
+                Builder(
+                  builder: (context) {
+                    final accent = opt.color ?? scheme.primary;
+                    final isSel = selected.contains(opt.id);
+                    return ChoiceChip(
+                      showCheckmark: false,
+                      avatar: opt.icon != null
+                          ? Icon(opt.icon, size: 16, color: accent)
+                          : null,
+                      label: Text(
+                        opt.label,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: isSel ? accent : scheme.onSurface,
+                        ),
+                      ),
+                      selected: isSel,
+                      selectedColor: accent.withValues(alpha: 0.16),
+                      side: BorderSide(
+                        color: isSel ? accent : scheme.outlineVariant,
+                        width: 1.3,
+                      ),
+                      onSelected: (_) {
+                        setState(() {
+                          _draft[group.key] = {opt.id};
+                        });
+                      },
+                    );
                   },
                 ),
           ],

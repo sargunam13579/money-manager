@@ -1130,7 +1130,7 @@ class _EntryCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final borderColor = highlighted
         ? brandAccent
-        : cat.color.withValues(alpha: isDark ? 0.30 : 0.22);
+        : brandPrimary.withValues(alpha: isDark ? 0.34 : 0.22);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1185,7 +1185,7 @@ class _EntryCard extends StatelessWidget {
                       brandAccent.withValues(alpha: isDark ? 0.18 : 0.10),
                     ]
                   : [
-                      cat.color.withValues(alpha: isDark ? 0.14 : 0.06),
+                      brandPrimary.withValues(alpha: isDark ? 0.16 : 0.08),
                       isDark ? const Color(0xFF162032) : Colors.white,
                     ],
               begin: Alignment.topLeft,
@@ -1208,7 +1208,7 @@ class _EntryCard extends StatelessWidget {
                     ? null
                     : [
                         BoxShadow(
-                          color: cat.color.withValues(alpha: 0.08),
+                          color: brandPrimary.withValues(alpha: 0.08),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),

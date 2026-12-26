@@ -171,9 +171,26 @@ class _CategoryDropdown extends StatelessWidget {
                       value: cat.id,
                       child: Row(
                         children: [
-                          Icon(cat.icon, size: 18, color: cat.color),
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: cat.color.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: cat.color.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Icon(cat.icon, size: 15, color: cat.color),
+                          ),
                           const SizedBox(width: 10),
-                          Text(cat.label),
+                          Text(
+                            cat.label,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: cat.color,
+                            ),
+                          ),
                         ],
                       ),
                     ),

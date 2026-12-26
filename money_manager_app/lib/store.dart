@@ -29,7 +29,6 @@ class TransactionStore extends ChangeNotifier {
   List<RecurringRule> _recurringRules = [];
   String? _appPinHash;
   bool _biometricEnabled = false;
-  bool _hideBalances = false;
   bool _dailyReminderEnabled = false;
   int _dailyReminderHour = 21;
   int _dailyReminderMinute = 0;
@@ -66,7 +65,6 @@ class TransactionStore extends ChangeNotifier {
   double? budgetForCategory(String categoryId) => _categoryBudgets[categoryId];
   bool get isAppLockEnabled => _appPinHash != null && _appPinHash!.isNotEmpty;
   bool get biometricEnabled => isAppLockEnabled && _biometricEnabled;
-  bool get hideBalances => _hideBalances;
   bool get dailyReminderEnabled => _dailyReminderEnabled;
   int get dailyReminderHour => _dailyReminderHour;
   int get dailyReminderMinute => _dailyReminderMinute;
@@ -114,7 +112,6 @@ class TransactionStore extends ChangeNotifier {
             : null;
         _biometricEnabled =
             _appPinHash != null && (map['biometricEnabled'] as bool? ?? false);
-        _hideBalances = map['hideBalances'] as bool? ?? false;
         _dailyReminderEnabled = map['dailyReminderEnabled'] as bool? ?? false;
         _dailyReminderHour = (map['dailyReminderHour'] as int?) ?? 21;
         _dailyReminderMinute = (map['dailyReminderMinute'] as int?) ?? 0;
@@ -160,7 +157,6 @@ class TransactionStore extends ChangeNotifier {
       setCustomCategories(const []);
       _appPinHash = null;
       _biometricEnabled = false;
-      _hideBalances = false;
       _dailyReminderEnabled = false;
       _dailyReminderHour = 21;
       _dailyReminderMinute = 0;
@@ -222,7 +218,6 @@ class TransactionStore extends ChangeNotifier {
           'recurringRules': _recurringRules.map((r) => r.toJson()).toList(),
         if (_appPinHash != null) 'appPinHash': _appPinHash,
         'biometricEnabled': _biometricEnabled,
-        'hideBalances': _hideBalances,
         'dailyReminderEnabled': _dailyReminderEnabled,
         'dailyReminderHour': _dailyReminderHour,
         'dailyReminderMinute': _dailyReminderMinute,
@@ -230,19 +225,6 @@ class TransactionStore extends ChangeNotifier {
       flush: true,
     );
     await tmp.rename(file.path);
-  }
-
-  Future<void> toggleHideBalances() async {
-    final prev = _hideBalances;
-    _hideBalances = !prev;
-    try {
-      await _saveSettings();
-    } catch (e) {
-      _hideBalances = prev;
-      notifyListeners();
-      rethrow;
-    }
-    notifyListeners();
   }
 
   Future<void> setDailyReminder({

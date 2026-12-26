@@ -7,11 +7,11 @@ import 'package:money_manager_app/models.dart';
 import 'package:money_manager_app/store.dart';
 
 void main() {
-  group('Privacy Eye Toggle & Daily Reminder persistence', () {
+  group('Daily Reminder persistence', () {
     late Directory tmp;
 
     setUp(() async {
-      tmp = await Directory.systemTemp.createTemp('mm_priv_rem_test_');
+      tmp = await Directory.systemTemp.createTemp('mm_rem_test_');
     });
 
     tearDown(() async {
@@ -20,27 +20,24 @@ void main() {
       }
     });
 
-    test('hideBalances and dailyReminder settings persist cleanly', () async {
+    test('dailyReminder settings persist cleanly', () async {
       final store = TransactionStore(baseDir: () async => tmp);
       await store.load();
-      expect(store.hideBalances, isFalse);
       expect(store.dailyReminderEnabled, isFalse);
       expect(store.dailyReminderHour, 21);
       expect(store.dailyReminderMinute, 0);
 
-      await store.toggleHideBalances();
       await store.setDailyReminder(enabled: true, hour: 20, minute: 30);
 
       final reloaded = TransactionStore(baseDir: () async => tmp);
       await reloaded.load();
-      expect(reloaded.hideBalances, isTrue);
       expect(reloaded.dailyReminderEnabled, isTrue);
       expect(reloaded.dailyReminderHour, 20);
       expect(reloaded.dailyReminderMinute, 30);
     });
   });
 
-  testWidgets('Privacy Eye Toggle masks balances & Settings toggles Daily Reminder', (tester) async {
+  testWidgets('Settings toggles Daily Reminder & Sort By chips do not shift on tap', (tester) async {
     final store = TransactionStore(inMemory: true);
     await store.load();
     await store.addMain(
@@ -55,19 +52,21 @@ void main() {
     await tester.pumpWidget(MoneyManagerApp(store: store));
     await tester.pumpAndSettle();
 
+    // Privacy eye icon is removed
+    expect(find.byTooltip('Hide balances'), findsNothing);
     expect(find.text('₹1,500.00'), findsWidgets);
-    expect(find.text('₹ •••••'), findsNothing);
 
-    await tester.tap(find.byTooltip('Hide balances'));
+    // Filter Sort By options keep exact position when tapped (no checkmark shift)
+    await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
-    expect(store.hideBalances, isTrue);
-    expect(find.text('₹ •••••'), findsWidgets);
-    expect(find.text('₹1,500.00'), findsNothing);
-
-    await tester.tap(find.byTooltip('Show balances'));
+    final oldestBefore = tester.getTopLeft(find.text('Oldest'));
+    final highestBefore = tester.getTopLeft(find.text('Highest Balance'));
+    await tester.tap(find.text('Oldest'));
     await tester.pumpAndSettle();
-    expect(store.hideBalances, isFalse);
-    expect(find.text('₹1,500.00'), findsWidgets);
+    expect(tester.getTopLeft(find.text('Oldest')), oldestBefore);
+    expect(tester.getTopLeft(find.text('Highest Balance')), highestBefore);
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
 
     // Settings -> Daily Reminder
     await tester.tap(find.text('Settings'));
